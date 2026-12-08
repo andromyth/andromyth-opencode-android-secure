@@ -824,16 +824,15 @@ public final class Debian {
      *  Keep the shell function newline-escaped for git-config and avoid
      *  semicolons: git-config treats an unquoted semicolon as a comment. */
     static String gitConfigSnippet() {
-        return "[user]\\n"
-             + "\\tname = andromyth\\n"
-             + "\\temail = 279280717+andromyth@users.noreply.github.com\\n"
-             + "[credential \"https://github.com\"]\\n"
-             + "\\thelper = !f() {\\n"
+        return "[user]\n"
+             + "\tname = andromyth\n"
+             + "\temail = 279280717+andromyth@users.noreply.github.com\n"
+             + "[credential \"https://github.com\"]\n"
+             + "\thelper = !f() {\\n"
              + "[ \"$1\" = get ] || return 0\\n"
              + "printf 'username=x-access-token\\npassword=%s\\n' \"$GH_TOKEN\"\\n"
-             + "}\\nf\\n";
+             + "}\\nf\n";
     }
-
     /**
      * files/debian/launch — the shell-script twin of guestProcess(): the
      * `bash` shim execs THIS so agent shells land inside Debian. Baked
