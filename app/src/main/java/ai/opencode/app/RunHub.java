@@ -1506,7 +1506,7 @@ public final class RunHub implements ServerService.EventListener {
                         if (autoReplied.size() > 400) autoReplied.clear();
                         autoReplied.add(id);
                         sys("⏵ auto-allowed " + action);
-                        answerPermission(id, "always", null);
+                        answerPermission(id, Json.str(perm, "sessionID"), "always", null);
                     }
                 }
                 notifyPerms();
