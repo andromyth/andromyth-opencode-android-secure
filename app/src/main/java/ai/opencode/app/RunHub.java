@@ -1506,7 +1506,7 @@ public final class RunHub implements ServerService.EventListener {
                         if (autoReplied.size() > 400) autoReplied.clear();
                         autoReplied.add(id);
                         sys("⏵ auto-allowed " + action);
-                        answerPermission(id, "always", null);
+                        answerPermission(id, Json.str(perm, "sessionID"), "always", null);
                     }
                 }
                 notifyPerms();
@@ -4748,11 +4748,21 @@ public final class RunHub implements ServerService.EventListener {
 
     // ------------------------------------------------------ permissions
 
-    /** One reply ladder, verified against the shipped v1.18.25 binary:
-     *  POST /permission/{requestID}/reply {reply} ∈ {once, always, reject};
-     *  v2 + legacy fallbacks. The activity passes a callback for its toast;
-     *  unattended auto-allow passes null (a transcript note suffices). */
+    /** Permission replies are session-owned. Always prefer the sessionID
+     *  carried by the request itself; the visible chat may have switched
+     *  projects/sessions while this request was pending.
+     *
+     *  v1: POST /permission/{requestID}/reply {reply}
+     *  v2: POST /api/session/{sessionID}/permission/{requestID}/reply {decision}
+     *  legacy: POST /session/{sessionID}/permissions/{permissionID} {response}
+     */
     public static void answerPermission(final String id, final String response,
+                                        final java.util.function.BiConsumer<Boolean, String> cb) {
+        answerPermission(id, sessionId, response, cb);
+    }
+
+    public static void answerPermission(final String id, final String requestSessionId,
+                                        final String response,
                                         final java.util.function.BiConsumer<Boolean, String> cb) {
         PERM.execute(() -> {
             String errS = null;
@@ -4761,18 +4771,19 @@ public final class RunHub implements ServerService.EventListener {
                 Api.Resp r = Api.post("/permission/" + id + "/reply",
                         "{\"reply\":" + Json.quote(response) + "}", 15_000);
                 ok = r.ok();
-                if (!ok && sessionId != null) {
-                    r = Api.post("/api/session/" + sessionId + "/permission/"
+                if (!ok && requestSessionId != null && !requestSessionId.isEmpty()) {
+                    r = Api.post("/api/session/" + requestSessionId + "/permission/"
                                     + id + "/reply",
-                            "{\"reply\":" + Json.quote(response) + "}", 15_000);
+                            "{\"decision\":" + Json.quote(response) + "}", 15_000);
                     ok = r.ok();
                 }
-                if (!ok && sessionId != null) {
-                    r = Api.post("/session/" + sessionId + "/permissions/" + id,
+                if (!ok && requestSessionId != null && !requestSessionId.isEmpty()) {
+                    r = Api.post("/session/" + requestSessionId + "/permissions/" + id,
                             "{\"response\":" + Json.quote(response) + "}", 15_000);
                     ok = r.ok();
                 }
-                if (!ok) errS = "HTTP " + (r == null ? "?" : r.status);
+                if (!ok) errS = "HTTP " + (r == null ? "?" : r.status)
+                        + (r == null || r.body.isEmpty() ? "" : " · " + r.body);
             } catch (Exception e) {
                 errS = String.valueOf(e);
             }
