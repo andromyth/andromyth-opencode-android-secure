@@ -1,11 +1,10 @@
-name: Publish verified Android APK release
+name: Publish verified Android release
 
 on:
-  workflow_dispatch:
-  push:
+  workflow_run:
+    workflows: ["Build official OpenCode Android ARM64 source APK"]
+    types: [completed]
     branches: [main]
-    paths:
-      - ".github/workflows/publish-android-release.yml"
 
 permissions:
   contents: write
@@ -13,45 +12,47 @@ permissions:
 
 jobs:
   publish:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Download verified official-source APK artifact
+      - name: Download APK from the successful official-source build
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
-          gh run download 47988917357 \
+          set -euo pipefail
+          gh run download "$SOURCE_RUN_ID" \
             --repo "${{ github.repository }}" \
             --name opencode-android-official-source-arm64 \
             --dir release-input
 
-      - name: Prepare release files
-        id: prepare
-        shell: bash
+      - name: Verify and prepare version 1.8 release assets
+        env:
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           APK="$(find release-input -type f -name app-debug.apk -print -quit)"
-          SUMS="$(find release-input -type f -name APK-SHA256SUMS.txt -print -quit)"
           CERT="$(find release-input -type f -name signing-certificate.txt -print -quit)"
-          test -n "$APK" && test -n "$SUMS" && test -n "$CERT"
+          test -n "$APK" && test -n "$CERT"
           mkdir -p release
-          cp "$APK" release/OpenCode-Android-1.7-arm64.apk
-          cp "$SUMS" release/SHA256SUMS.txt
+          cp "$APK" release/OpenCode-Android-1.8-arm64.apk
           cp "$CERT" release/signing-certificate.txt
-          sha256sum release/OpenCode-Android-1.7-arm64.apk
-          grep -q "821523b0fe0c4713ca98905d26dd25c4f5255e7ae0426fdbf877b0effa614a19" "$CERT"
-          echo "tag=v1.7-build63-permission-fix" >> "$GITHUB_OUTPUT"
+          grep -qi '821523b0fe0c4713ca98905d26dd25c4f5255e7ae0426fdbf877b0effa614a19' "$CERT"
+          sha256sum release/OpenCode-Android-1.8-arm64.apk > release/SHA256SUMS.txt
+          echo "Verified source commit: $SOURCE_SHA"
+          cat release/SHA256SUMS.txt
 
-      - name: Create GitHub Release and upload APK
+      - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.prepare.outputs.tag }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
-            gh release create "$TAG" \
-              --repo "${{ github.repository }}" \
-              --target 25d4fdfb4365417c1caa3b16356fb9f623e3b1dc \
-              --title "OpenCode Android 1.7 — Sandbox permission fix" \
-              --notes "Verified Android ARM64 build from commit 25d4fdfb4365417c1caa3b16356fb9f623e3b1dc. Both secure build/scan and official-source ARM64 build passed. APK signature certificate matches the established sideload signing identity. SHA-256 and signing-certificate details are attached."
-          gh release upload "$TAG" release/OpenCode-Android-1.7-arm64.apk release/SHA256SUMS.txt release/signing-certificate.txt \
-            --repo "${{ github.repository }}" --clobber
+          gh release create v1.8 \
+            release/OpenCode-Android-1.8-arm64.apk \
+            release/SHA256SUMS.txt \
+            release/signing-certificate.txt \
+            --repo "${{ github.repository }}" \
+            --target "$SOURCE_SHA" \
+            --title "OpenCode Android 1.8 — Git identity and sandbox permission fixes" \
+            --notes "Version 1.8 (versionCode 64). Built from the successful official-source ARM64 workflow on main. Includes the Debian sandbox default Git identity fix and the sandbox permission-reply fix. The APK signing certificate is checked against the established sideload signing identity. See SHA256SUMS.txt for the APK checksum."
