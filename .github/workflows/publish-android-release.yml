@@ -1,0 +1,56 @@
+name: Publish verified Android APK release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-android-release.yml"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download verified official-source APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: opencode-android-official-source-arm64
+          repository: ${{ github.repository }}
+          run-id: 47988917357
+          github-token: ${{ github.token }}
+          path: release-input
+
+      - name: Prepare release files
+        id: prepare
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find release-input -type f -name app-debug.apk -print -quit)"
+          SUMS="$(find release-input -type f -name APK-SHA256SUMS.txt -print -quit)"
+          CERT="$(find release-input -type f -name signing-certificate.txt -print -quit)"
+          test -n "$APK" && test -n "$SUMS" && test -n "$CERT"
+          mkdir -p release
+          cp "$APK" release/OpenCode-Android-1.7-arm64.apk
+          cp "$SUMS" release/SHA256SUMS.txt
+          cp "$CERT" release/signing-certificate.txt
+          sha256sum release/OpenCode-Android-1.7-arm64.apk
+          grep -q "821523b0fe0c4713ca98905d26dd25c4f5255e7ae0426fdbf877b0effa614a19" "$CERT"
+          echo "tag=v1.7-build63-permission-fix" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release and upload APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create "$TAG" \
+              --repo "${{ github.repository }}" \
+              --target 25d4fdfb4365417c1caa3b16356fb9f623e3b1dc \
+              --title "OpenCode Android 1.7 — Sandbox permission fix" \
+              --notes "Verified Android ARM64 build from commit 25d4fdfb4365417c1caa3b16356fb9f623e3b1dc. Both secure build/scan and official-source ARM64 build passed. APK signature certificate matches the established sideload signing identity. SHA-256 and signing-certificate details are attached."
+          gh release upload "$TAG" release/OpenCode-Android-1.7-arm64.apk release/SHA256SUMS.txt release/signing-certificate.txt \
+            --repo "${{ github.repository }}" --clobber
