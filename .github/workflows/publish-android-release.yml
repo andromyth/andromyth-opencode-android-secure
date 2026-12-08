@@ -16,13 +16,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download verified official-source APK artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: opencode-android-official-source-arm64
-          repository: ${{ github.repository }}
-          run-id: 47988917357
-          github-token: ${{ github.token }}
-          path: release-input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 47988917357 \
+            --repo "${{ github.repository }}" \
+            --name opencode-android-official-source-arm64 \
+            --dir release-input
 
       - name: Prepare release files
         id: prepare
