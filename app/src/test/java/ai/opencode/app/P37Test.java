@@ -203,7 +203,10 @@ public class P37Test {
     @Test
     public void gitConfigSnippet_scopesGitHubOnly_andHoldsNoSecret() {
         String g = Debian.gitConfigSnippet();
-        assertTrue(g.startsWith("[credential \"https://github.com\"]"));
+        assertTrue(g.startsWith("[user]\n"));
+        assertTrue(g.contains("\tname = andromyth\n"));
+        assertTrue(g.contains("\temail = 279280717+andromyth@users.noreply.github.com\n"));
+        assertTrue(g.contains("[credential \"https://github.com\"]"));
         assertTrue(g.contains("x-access-token"));
         assertTrue(g.contains("$GH_TOKEN"));     // read at push time
         assertFalse(g.contains("ghp_"));
@@ -211,8 +214,9 @@ public class P37Test {
         // printf receives literal backslash-n (the helper prints the real
         // newlines): the file must hold the two-char sequence
         assertTrue(g.contains("\\npassword=%s\\n"));
-        // well-formed for the git config parser: helper value on one line
-        assertEquals(2, g.trim().split("\n").length);
+        // user identity and credential helper each parse as separate sections;
+        // the helper value remains a single logical config line.
+        assertEquals(5, g.trim().split("\n").length);
     }
 
     @Test
