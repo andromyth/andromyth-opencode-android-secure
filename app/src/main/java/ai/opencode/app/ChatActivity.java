@@ -3594,7 +3594,7 @@ public class ChatActivity extends Activity
         String grantId = Json.str(perm, "id");
         if (grantKey != null && sessionPermissionGrants.contains(grantKey)) {
             if (grantId != null && sessionGrantReplies.add(grantId)) {
-                RunHub.answerPermission(grantId, "always", (ok, err) -> {
+                RunHub.answerPermission(grantId, Json.str(perm, "sessionID"), "always", (ok, err) -> {
                     if (!ok) {
                         sessionGrantReplies.remove(grantId);
                         sessionPermissionGrants.remove(grantKey);
@@ -3621,7 +3621,7 @@ public class ChatActivity extends Activity
                     && !RunHub.autoAlready(id)) {
                 if (autoReplied.size() > 400) autoReplied.clear();
                 autoReplied.add(id);
-                RunHub.answerPermission(id, "always", null);
+                RunHub.answerPermission(id, Json.str(perm, "sessionID"), "always", null);
             }
             permSlot.setVisibility(View.VISIBLE);
             permSlot.removeAllViews();
@@ -3710,7 +3710,7 @@ public class ChatActivity extends Activity
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.topMargin = dp(12);
 
-        TextView deny = permButton("Deny", "reject", Theme.denyPill(this), id, R.color.err, null);
+        TextView deny = permButton("Deny", "reject", Theme.denyPill(this), id, R.color.err, perm);
         LinearLayout.LayoutParams denyLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         btns.addView(deny, denyLp);
@@ -3719,7 +3719,7 @@ public class ChatActivity extends Activity
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         alwaysLp.leftMargin = dp(6);
         btns.addView(always, alwaysLp);
-        TextView allow = permButton("Allow once", "once", Theme.allowPill(this), id, R.color.on_accent, null);
+        TextView allow = permButton("Allow once", "once", Theme.allowPill(this), id, R.color.on_accent, perm);
         LinearLayout.LayoutParams allowLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         allowLp.leftMargin = dp(6);
@@ -3765,7 +3765,7 @@ public class ChatActivity extends Activity
     private void answerPermission(String id, String response, Map<String, Object> permissionScope) {
         // P25: one reply ladder, in RunHub. The view adds the human bits:
         // the toast and the immediate card refresh.
-        RunHub.answerPermission(id, response, (ok, errS) -> {
+        RunHub.answerPermission(id, Json.str(permissionScope, "sessionID"), response, (ok, errS) -> {
             if (ok) {
                 if ("always".equals(response)) {
                     String grantKey = permissionGrantKey(permissionScope);
