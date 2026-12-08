@@ -77,7 +77,14 @@ public class ShimTest {
         Shims.ensure(c);
         File git = new File(Shims.shimsDir(c), "git");
         assertTrue("git shim was written", git.isFile());
-        assertMkshSafe(read(git));
+        String s = read(git);
+        assertMkshSafe(s);
+        assertTrue("git shim exports GIT_AUTHOR_NAME",
+                s.contains("GIT_AUTHOR_NAME=\"andromyth\""));
+        assertTrue("git shim exports GIT_COMMITTER_NAME",
+                s.contains("GIT_COMMITTER_NAME=\"andromyth\""));
+        assertTrue("git shim exports GIT_COMMITTER_EMAIL",
+                s.contains("GIT_COMMITTER_EMAIL=\"279280717+andromyth@users.noreply.github.com\""));
     }
 
     @Test
@@ -91,6 +98,10 @@ public class ShimTest {
         assertTrue("no token exported when prefs empty", !s.contains("GH_TOKEN"));
         assertTrue("rootfs bound", s.contains("--rootfs="));
         assertTrue("project bind slot present", s.contains("--bind="));
+        assertTrue("launcher exports GIT_COMMITTER_NAME",
+                s.contains("GIT_COMMITTER_NAME=\"andromyth\""));
+        assertTrue("launcher exports GIT_COMMITTER_EMAIL",
+                s.contains("GIT_COMMITTER_EMAIL=\"279280717+andromyth@users.noreply.github.com\""));
     }
 
     @Test
@@ -148,6 +159,12 @@ public class ShimTest {
                 path.startsWith("/system/bin:/system/xbin:"));
         assertTrue("user binary directory remains on PATH",
                 path.contains(c.getFilesDir().getAbsolutePath() + "/bin"));
+        assertEquals("andromyth", pb.environment().get("GIT_AUTHOR_NAME"));
+        assertEquals("279280717+andromyth@users.noreply.github.com",
+                pb.environment().get("GIT_AUTHOR_EMAIL"));
+        assertEquals("andromyth", pb.environment().get("GIT_COMMITTER_NAME"));
+        assertEquals("279280717+andromyth@users.noreply.github.com",
+                pb.environment().get("GIT_COMMITTER_EMAIL"));
     }
 
     @Test

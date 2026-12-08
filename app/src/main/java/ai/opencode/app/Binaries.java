@@ -352,6 +352,7 @@ public final class Binaries {
         e.put("XDG_DATA_HOME", home + "/.local/share");
         e.put("XDG_CONFIG_HOME", home + "/.config");
         e.put("XDG_CACHE_HOME", home + "/.cache");
+        Debian.applyGitIdentityEnv(e);
         // P42 TLS truth: export the standard CA variables for every tool
         // family in the shell (curl / git / python / pip / node / npm).
         // The field failure had NONE of these — every https call died and

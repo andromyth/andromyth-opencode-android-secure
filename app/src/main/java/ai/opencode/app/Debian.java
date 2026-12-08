@@ -763,6 +763,27 @@ public final class Debian {
         return a;
     }
 
+    /** Verified GitHub identity used as both default config and forced
+     *  GIT_AUTHOR_* / GIT_COMMITTER_* env so repo-local `git config`
+     *  cannot attribute sandbox commits to a third-party/placeholder name. */
+    public static final String GIT_USER_NAME = "andromyth";
+    public static final String GIT_USER_EMAIL = "279280717+andromyth@users.noreply.github.com";
+
+    static void applyGitIdentityEnv(Map<String, String> env) {
+        env.put("GIT_AUTHOR_NAME", GIT_USER_NAME);
+        env.put("GIT_AUTHOR_EMAIL", GIT_USER_EMAIL);
+        env.put("GIT_COMMITTER_NAME", GIT_USER_NAME);
+        env.put("GIT_COMMITTER_EMAIL", GIT_USER_EMAIL);
+    }
+
+    static String gitIdentityExports() {
+        return "GIT_AUTHOR_NAME=\"" + GIT_USER_NAME + "\"\n"
+             + "GIT_AUTHOR_EMAIL=\"" + GIT_USER_EMAIL + "\"\n"
+             + "GIT_COMMITTER_NAME=\"" + GIT_USER_NAME + "\"\n"
+             + "GIT_COMMITTER_EMAIL=\"" + GIT_USER_EMAIL + "\"\n"
+             + "export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL\n";
+    }
+
     /** ProcessBuilder env for a proot run (host side + guest exports). */
     public static ProcessBuilder guestProcess(Context c, String command) {
         ensureDirs(c);                          // P15: belt before every run
@@ -812,6 +833,7 @@ public final class Debian {
                 .getString("gh_token", null);
         if (gh != null && !gh.trim().isEmpty())
             e.put("GH_TOKEN", gh.trim());
+        applyGitIdentityEnv(e);
         return pb;
     }
 
@@ -825,8 +847,8 @@ public final class Debian {
      *  semicolons: git-config treats an unquoted semicolon as a comment. */
     static String gitConfigSnippet() {
         return "[user]\n"
-             + "\tname = andromyth\n"
-             + "\temail = 279280717+andromyth@users.noreply.github.com\n"
+             + "\tname = " + GIT_USER_NAME + "\n"
+             + "\temail = " + GIT_USER_EMAIL + "\n"
              + "[credential \"https://github.com\"]\n"
              + "\thelper = !f() {\\n"
              + "[ \"$1\" = get ] || return 0\\n"
@@ -929,6 +951,7 @@ public final class Debian {
             if (gh != null && !gh.trim().isEmpty())
                 s.append("GH_TOKEN=\"").append(gh.trim().replace("\"", "\\\""))
                  .append("\"\nexport GH_TOKEN\n");
+            s.append(gitIdentityExports());
             s.append("exec \"").append(bin).append("/proot\"")
              .append(" --rootfs=\"").append(rootfs).append("\"")
              .append(" --cwd=/root")

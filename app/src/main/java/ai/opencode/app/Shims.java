@@ -119,6 +119,7 @@ public final class Shims {
                     "fi\n" +
                     "export HOME=\"$FILES/home\"\n" +
                     "export TMPDIR=\"" + c.getCacheDir().getAbsolutePath() + "\"\n" +
+                    Debian.gitIdentityExports() +
                     // P42 TLS truth: merged CA bundle for https clone/push
                     "CA=\"$FILES/home/etc/ssl/cert.pem\"\n" +
                     "[ -r \"$CA\" ] && export GIT_SSL_CAINFO=\"$CA\"\n" +

@@ -26,7 +26,7 @@ jobs:
             --name opencode-android-official-source-arm64 \
             --dir release-input
 
-      - name: Verify and prepare version 1.8 release assets
+      - name: Verify and prepare version 1.9 release assets
         env:
           SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
@@ -35,10 +35,10 @@ jobs:
           CERT="$(find release-input -type f -name signing-certificate.txt -print -quit)"
           test -n "$APK" && test -n "$CERT"
           mkdir -p release
-          cp "$APK" release/OpenCode-Android-1.8-arm64.apk
+          cp "$APK" release/OpenCode-Android-1.9-arm64.apk
           cp "$CERT" release/signing-certificate.txt
           grep -qi '821523b0fe0c4713ca98905d26dd25c4f5255e7ae0426fdbf877b0effa614a19' "$CERT"
-          sha256sum release/OpenCode-Android-1.8-arm64.apk > release/SHA256SUMS.txt
+          sha256sum release/OpenCode-Android-1.9-arm64.apk > release/SHA256SUMS.txt
           echo "Verified source commit: $SOURCE_SHA"
           cat release/SHA256SUMS.txt
 
@@ -48,11 +48,11 @@ jobs:
           SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
-          gh release create v1.8 \
-            release/OpenCode-Android-1.8-arm64.apk \
+          gh release create v1.9 \
+            release/OpenCode-Android-1.9-arm64.apk \
             release/SHA256SUMS.txt \
             release/signing-certificate.txt \
             --repo "${{ github.repository }}" \
             --target "$SOURCE_SHA" \
-            --title "OpenCode Android 1.8 — Git identity and sandbox permission fixes" \
-            --notes "Version 1.8 (versionCode 64). Built from the successful official-source ARM64 workflow on main. Includes the Debian sandbox default Git identity fix and the sandbox permission-reply fix. The APK signing certificate is checked against the established sideload signing identity. See SHA256SUMS.txt for the APK checksum."
+            --title "OpenCode Android 1.9 — Enforce Andromyth Git identity" \
+            --notes "Version 1.9 (versionCode 65). Built from the successful official-source ARM64 workflow on main. Forces GIT_AUTHOR_* and GIT_COMMITTER_* to andromyth <279280717+andromyth@users.noreply.github.com> across Debian, native/Alpine, and git shim environments, and updates the session environment note so agents do not override repo-local git user config. The APK signing certificate is checked against the established sideload signing identity. See SHA256SUMS.txt for the APK checksum."

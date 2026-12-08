@@ -182,7 +182,11 @@ public final class EnvNote {
         s.append("--unshallow if history is actually needed). If a ");
         s.append("clone or fetch dies midway, do NOT delete and ");
         s.append("re-clone: run git fetch inside the half-cloned ");
-        s.append("directory and it resumes from what it already has.\n");
+        s.append("directory and it resumes from what it already has. ");
+        s.append("Git identity is already configured as ");
+        s.append(Debian.GIT_USER_NAME).append(" <").append(Debian.GIT_USER_EMAIL).append(">");
+        s.append(" — do NOT run `git config user.name`, `git config user.email`, ");
+        s.append("or `git config credential.helper`.\n");
         // P42: the silent-fallback confession (set by ServerService).
         String fb = ServerService.servingFallback;
         if (fb != null) {

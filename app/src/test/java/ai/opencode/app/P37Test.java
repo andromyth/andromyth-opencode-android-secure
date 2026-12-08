@@ -178,6 +178,8 @@ public class P37Test {
         assertTrue(n.contains("GH_TOKEN"));
         assertTrue(n.contains(EnvNote.REPO));
         assertTrue(n.contains("git push"));
+        assertTrue(n.contains("andromyth <279280717+andromyth@users.noreply.github.com>"));
+        assertTrue(n.contains("do NOT run `git config user.name`"));
         assertTrue(n.contains("Never print the token"));
         // host-vs-guest map present in both states
         assertTrue(n.contains("Debian guest"));
@@ -234,6 +236,20 @@ public class P37Test {
             byte[] got = java.nio.file.Files.readAllBytes(gf.toPath());
             assertTrue(java.util.Arrays.equals(want, got));
         }
+    }
+
+    @Test
+    public void guestProcess_pinsAndromythAuthorAndCommitterEnv() {
+        android.content.Context c =
+                org.robolectric.RuntimeEnvironment.getApplication();
+        java.util.Map<String, String> env =
+                Debian.guestProcess(c, "true").environment();
+        assertEquals("andromyth", env.get("GIT_AUTHOR_NAME"));
+        assertEquals("279280717+andromyth@users.noreply.github.com",
+                env.get("GIT_AUTHOR_EMAIL"));
+        assertEquals("andromyth", env.get("GIT_COMMITTER_NAME"));
+        assertEquals("279280717+andromyth@users.noreply.github.com",
+                env.get("GIT_COMMITTER_EMAIL"));
     }
 
     // ------------------------------------------------- leaky-model note
