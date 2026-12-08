@@ -817,17 +817,21 @@ public final class Debian {
 
     // ----------------------------------------------------- launcher script
 
-    /** P37 — the guest credential-helper gitconfig (written by
-     *  writeLauncher next to the launcher script). The FILE holds no
-     *  secret; the helper reads $GH_TOKEN at push time. Keep the shell
-     *  function newline-escaped for git-config and avoid semicolons:
-     *  git-config treats an unquoted semicolon as a comment delimiter. */
+    /** Default Git identity plus the guest credential helper.
+     *  The identity is the user's verified GitHub noreply identity so
+     *  sandbox commits are attributed to the account that owns the push.
+     *  The FILE holds no token; the helper reads $GH_TOKEN at push time.
+     *  Keep the shell function newline-escaped for git-config and avoid
+     *  semicolons: git-config treats an unquoted semicolon as a comment. */
     static String gitConfigSnippet() {
-        return "[credential \"https://github.com\"]\n"
-             + "\thelper = !f() {\\n"
+        return "[user]\\n"
+             + "\\tname = andromyth\\n"
+             + "\\temail = 279280717+andromyth@users.noreply.github.com\\n"
+             + "[credential \"https://github.com\"]\\n"
+             + "\\thelper = !f() {\\n"
              + "[ \"$1\" = get ] || return 0\\n"
              + "printf 'username=x-access-token\\npassword=%s\\n' \"$GH_TOKEN\"\\n"
-             + "}\\nf\n";
+             + "}\\nf\\n";
     }
 
     /**
