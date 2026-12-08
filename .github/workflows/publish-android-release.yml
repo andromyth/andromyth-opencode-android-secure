@@ -1,6 +1,7 @@
 name: Publish verified Android APK release
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
