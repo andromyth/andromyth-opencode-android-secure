@@ -3765,7 +3765,7 @@ public class ChatActivity extends Activity
     private void answerPermission(String id, String response, Map<String, Object> permissionScope) {
         // P25: one reply ladder, in RunHub. The view adds the human bits:
         // the toast and the immediate card refresh.
-        RunHub.answerPermission(id, Json.str(permissionScope, "sessionID"), response, (ok, errS) -> {
+        RunHub.answerPermission(id, nz(Json.str(permissionScope, "sessionID"), RunHub.sessionId()), response, (ok, errS) -> {
             if (ok) {
                 if ("always".equals(response)) {
                     String grantKey = permissionGrantKey(permissionScope);
